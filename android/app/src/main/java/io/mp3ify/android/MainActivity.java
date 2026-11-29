@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
  private EditText url;
  private Spinner mode, bitrate;
  private TextView status;
- private Button download, convert;
+ private Button download, convert, update;
  private boolean ready;
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);
@@ -33,15 +33,18 @@ public class MainActivity extends Activity {
   bitrate = new Spinner(this); bitrate.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"320","256","192","128","96","64"})); layout.addView(bitrate);
   download = new Button(this); download.setText("Download"); layout.addView(download);
   convert = new Button(this); convert.setText("Convert local video to MP3"); layout.addView(convert);
+  update = new Button(this); update.setText("Update yt-dlp engine"); layout.addView(update);
   status = new TextView(this); layout.addView(status);
-  setContentView(layout); accept(getIntent()); busy(true);
+  ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.addView(layout); setContentView(scroll); accept(getIntent()); busy(true);
+  update.setOnClickListener(v -> {busy(true); worker.execute(() -> {try {refreshEngine();} catch(Exception e){report("Update failed: "+e.getMessage());} finally {runOnUiThread(() -> busy(false));}});});
   download.setOnClickListener(v -> start(null));
   convert.setOnClickListener(v -> { Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.setType("video/*"); i.addCategory(Intent.CATEGORY_OPENABLE); startActivityForResult(i,42); });
-  worker.execute(() -> { try { YoutubeDL.getInstance().init(this); FFmpeg.getInstance().init(this); ready=true; report("Ready"); } catch(Exception e){report(e.toString());} finally {runOnUiThread(() -> busy(!ready));} });
+  worker.execute(() -> { try { YoutubeDL.getInstance().init(this); FFmpeg.getInstance().init(this); ready=true; try {refreshEngine();} catch(Exception e){report("Engine update failed: "+e.getMessage()+" — retry using Update yt-dlp engine");} } catch(Exception e){report(e.toString());} finally {runOnUiThread(() -> busy(!ready));} });
  }
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);accept(i);}
  private void accept(Intent i){if(Intent.ACTION_SEND.equals(i.getAction())) url.setText(i.getStringExtra(Intent.EXTRA_TEXT));}
- private void busy(boolean b){download.setEnabled(!b);convert.setEnabled(!b);}
+ private void busy(boolean b){download.setEnabled(!b);convert.setEnabled(!b);update.setEnabled(!b);}
+ private void refreshEngine() throws Exception {report("Updating yt-dlp engine..."); YoutubeDL.getInstance().updateYoutubeDL(this,YoutubeDL.UpdateChannel._NIGHTLY); report("Ready — yt-dlp "+YoutubeDL.getInstance().versionName(this));}
  private void report(String s){runOnUiThread(() -> status.setText(s));}
  @Override protected void onActivityResult(int r,int c,Intent i){super.onActivityResult(r,c,i);if(r==42&&c==RESULT_OK&&i!=null)start(i.getData());}
  private void start(Uri local){

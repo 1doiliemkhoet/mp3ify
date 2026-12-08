@@ -87,7 +87,7 @@ public class MusicScannerTest {
         assertTrue(result.complete);
         assertEquals(7, result.tracksFound);
         assertEquals(7, db.trackDao().countAll());
-        assertEquals(4, source.calls);
+        assertEquals(3, source.calls);
     }
 
     @Test public void mergedExternalVolumePagingKeepsSameMediaIdFromDifferentVolumes() {

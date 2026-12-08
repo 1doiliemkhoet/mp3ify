@@ -73,6 +73,7 @@ public final class PlayerEngine implements AutoCloseable {
     private final Player.Listener listener = new Player.Listener() {
         @Override public void onPlaybackStateChanged(int state) {
             updatePlaybackState();
+            if (state == Player.STATE_READY) playbackError.setValue(null);
             refreshSnapshot();
         }
 
@@ -88,11 +89,7 @@ public final class PlayerEngine implements AutoCloseable {
         }
 
         @Override public void onMediaItemTransition(@Nullable MediaItem item, int reason) {
-            if (restoreShuffleAfterTrackId != null && controller != null) {
-                restoreShuffleAfterTrackId = null;
-                controller.setShuffleModeEnabled(true);
-                shuffleEnabled.setValue(true);
-            }
+            restoreShuffleAfterPlayNext();
             refreshSnapshot();
         }
 
@@ -103,6 +100,7 @@ public final class PlayerEngine implements AutoCloseable {
 
         @Override public void onPlayerError(@NonNull PlaybackException error) {
             playbackError.setValue(error.getErrorCodeName() + ": " + error.getMessage());
+            restoreShuffleAfterPlayNext();
             refreshSnapshot();
         }
     };
@@ -180,8 +178,7 @@ public final class PlayerEngine implements AutoCloseable {
             queueTracks.addAll(safe);
             requestedCurrentIndex = startIndex;
             currentQueueIndex.setValue(startIndex);
-            if (restoreShuffleAfterTrackId != null) player.setShuffleModeEnabled(true);
-            restoreShuffleAfterTrackId = null;
+            restoreShuffleAfterPlayNext();
             for (Track track : safe) tracksById.put(track.id, track);
             publishQueue();
             player.setMediaItems(toMediaItems(safe), startIndex, 0L);
@@ -239,11 +236,7 @@ public final class PlayerEngine implements AutoCloseable {
             if (index < 0) return;
             Track removed = queueTracks.remove(index);
             if (indexOfTrack(removed.id) < 0) tracksById.remove(removed.id);
-            if (removed.id.equals(restoreShuffleAfterTrackId)) {
-                restoreShuffleAfterTrackId = null;
-                player.setShuffleModeEnabled(true);
-                shuffleEnabled.setValue(true);
-            }
+            if (removed.id.equals(restoreShuffleAfterTrackId)) restoreShuffleAfterPlayNext();
             publishQueue();
             if (index < player.getMediaItemCount()) player.removeMediaItem(index);
             refreshSnapshot();
@@ -252,7 +245,7 @@ public final class PlayerEngine implements AutoCloseable {
 
     public void clearQueue() {
         runOnMain(() -> withController(player -> {
-            if (restoreShuffleAfterTrackId != null) player.setShuffleModeEnabled(true);
+            restoreShuffleAfterPlayNext();
             player.clearMediaItems();
             queueTracks.clear();
             tracksById.clear();
@@ -371,6 +364,15 @@ public final class PlayerEngine implements AutoCloseable {
 
     private void publishQueue() {
         queue.setValue(Collections.unmodifiableList(new ArrayList<>(queueTracks)));
+    }
+
+    private void restoreShuffleAfterPlayNext() {
+        if (restoreShuffleAfterTrackId == null) return;
+        restoreShuffleAfterTrackId = null;
+        if (controller != null) {
+            controller.setShuffleModeEnabled(true);
+            shuffleEnabled.setValue(true);
+        }
     }
 
     private void updatePlaybackState() {

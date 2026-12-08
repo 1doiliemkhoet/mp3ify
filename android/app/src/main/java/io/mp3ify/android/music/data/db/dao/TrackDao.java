@@ -4,8 +4,8 @@ import androidx.room.*;
 import io.mp3ify.android.music.model.Track;
 import java.util.List;
 @Dao public interface TrackDao {
- @Insert(onConflict=OnConflictStrategy.REPLACE) void upsertAll(List<Track> tracks);
- @Insert(onConflict=OnConflictStrategy.REPLACE) void upsert(Track track);
+ @Upsert void upsertAll(List<Track> tracks);
+ @Upsert void upsert(Track track);
  @Query("SELECT * FROM tracks ORDER BY title COLLATE NOCASE") LiveData<List<Track>> observeAll();
  @Query("SELECT * FROM tracks WHERE id=:id LIMIT 1") Track getById(String id);
  @Query("SELECT * FROM tracks WHERE albumId=:id ORDER BY trackNumber,title COLLATE NOCASE") LiveData<List<Track>> observeByAlbum(String id);

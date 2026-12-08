@@ -15,6 +15,8 @@ public interface MusicLibraryRepository {
  LiveData<List<Artist>> observeArtists();
  LiveData<List<Playlist>> observePlaylists();
  CompletableFuture<Track> getTrackById(String trackId);
+ CompletableFuture<Album> getAlbumById(String albumId);
+ CompletableFuture<Artist> getArtistById(String artistId);
  CompletableFuture<String> createPlaylist(String name);
  CompletableFuture<Void> renamePlaylist(String playlistId,String name);
  CompletableFuture<Void> deletePlaylist(String playlistId);

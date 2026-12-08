@@ -8,7 +8,8 @@
  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
  <application android:label="MP3ify" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
   <service android:name=".player.PlaybackService" android:exported="true" android:foregroundServiceType="mediaPlayback">
-   <intent-filter><action android:name="androidx.media3.session.MediaSessionService"/></intent-filter>
+   <intent-filter><action android:name="androidx.media3.session.MediaSessionService"/>
+    <action android:name="android.media.browse.MediaBrowserService"/></intent-filter>
   </service>
   <activity android:name=".MainActivity" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>

@@ -260,22 +260,22 @@ public final class PlayerEngine implements AutoCloseable {
     }
 
     public void setShuffle(boolean enabled) {
-        restoreShuffleAfterTrackId = null;
-        shuffleEnabled.postValue(enabled);
-        withController(player -> {
-            player.setShuffleModeEnabled(enabled);
-            shuffleEnabled.setValue(player.getShuffleModeEnabled());
+        runOnMain(() -> {
+            restoreShuffleAfterTrackId = null;
+            withController(player -> {
+                player.setShuffleModeEnabled(enabled);
+                shuffleEnabled.setValue(player.getShuffleModeEnabled());
+            });
         });
     }
 
     public void setRepeatMode(@NonNull RepeatMode mode) {
-        repeatMode.postValue(mode);
-        withController(player -> {
+        runOnMain(() -> withController(player -> {
             int media3Mode = mode == RepeatMode.ONE ? Player.REPEAT_MODE_ONE
                     : mode == RepeatMode.ALL ? Player.REPEAT_MODE_ALL : Player.REPEAT_MODE_OFF;
             player.setRepeatMode(media3Mode);
             repeatMode.setValue(mode);
-        });
+        }));
     }
 
     private void withController(Consumer<MediaController> action) {
@@ -400,15 +400,11 @@ public final class PlayerEngine implements AutoCloseable {
     }
 
     private void releaseControllerFuture() {
-        controllerFuture.addListener(() -> {
-            try {
-                MediaController c = controllerFuture.get();
-                c.removeListener(listener);
-                c.release();
-            } catch (Exception ignored) {
-                // A failed connection has no controller resources to release.
-            }
-        }, mainExecutor);
+        if (controller != null) {
+            controller.removeListener(listener);
+            controller = null;
+        }
+        MediaController.releaseFuture(controllerFuture);
     }
 
     @Override public void close() {

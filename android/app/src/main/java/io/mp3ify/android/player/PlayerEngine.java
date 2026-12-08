@@ -78,7 +78,13 @@ public final class PlayerEngine implements AutoCloseable {
 
         @Override public void onIsPlayingChanged(boolean isPlaying) {
             updatePlaybackState();
-            refreshSnapshot();
+            if (isPlaying) {
+                mainHandler.removeCallbacks(positionTicker);
+                mainHandler.post(positionTicker);
+            } else {
+                mainHandler.removeCallbacks(positionTicker);
+                refreshSnapshot();
+            }
         }
 
         @Override public void onMediaItemTransition(@Nullable MediaItem item, int reason) {
@@ -105,7 +111,9 @@ public final class PlayerEngine implements AutoCloseable {
         @Override public void run() {
             if (closed) return;
             refreshSnapshot();
-            mainHandler.postDelayed(this, POSITION_REFRESH_MS);
+            if (controller != null && controller.isPlaying()) {
+                mainHandler.postDelayed(this, POSITION_REFRESH_MS);
+            }
         }
     };
 
@@ -123,11 +131,11 @@ public final class PlayerEngine implements AutoCloseable {
                 controller.addListener(listener);
                 syncQueueFromController();
                 refreshSnapshot();
+                if (controller.isPlaying()) mainHandler.post(positionTicker);
             } catch (Exception error) {
                 playbackError.postValue("Unable to connect playback service: " + error.getMessage());
             }
         }, mainExecutor);
-        mainHandler.post(positionTicker);
     }
 
     public static PlayerEngine connect(@NonNull Context context,
@@ -188,7 +196,10 @@ public final class PlayerEngine implements AutoCloseable {
     public void resume() { withController(Player::play); }
     public void seekTo(long positionMs) {
         if (positionMs < 0) throw new IllegalArgumentException("positionMs must be >= 0");
-        withController(player -> player.seekTo(positionMs));
+        withController(player -> {
+            player.seekTo(positionMs);
+            refreshSnapshot();
+        });
     }
     public void next() { withController(Player::seekToNextMediaItem); }
     public void previous() { withController(Player::seekToPreviousMediaItem); }

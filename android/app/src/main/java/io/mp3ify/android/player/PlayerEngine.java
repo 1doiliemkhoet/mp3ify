@@ -112,10 +112,7 @@ public final class PlayerEngine implements AutoCloseable {
                 new ComponentName(appContext, PlaybackService.class));
         controllerFuture = new MediaController.Builder(appContext, token).buildAsync();
         controllerFuture.addListener(() -> {
-            if (closed) {
-                releaseControllerFuture();
-                return;
-            }
+            if (closed) return;
             try {
                 controller = controllerFuture.get();
                 controller.addListener(listener);

@@ -80,7 +80,7 @@ player.setShuffle(true);
 player.setRepeatMode(RepeatMode.ONE); // OFF, ONE, ALL
 
 player.currentTrack().observe(owner, track -> { /* render current item */ });
-player.playbackState().observe(owner, state -> { /* IDLE, BUFFERING, READY, ENDED */ });
+player.playbackState().observe(owner, state -> { /* IDLE, BUFFERING, PLAYING, PAUSED, ENDED */ });
 player.currentPosition().observe(owner, positionMs -> { /* progress */ });
 player.duration().observe(owner, durationMs -> { /* duration */ });
 player.queue().observe(owner, tracks -> { /* queue in timeline order */ });

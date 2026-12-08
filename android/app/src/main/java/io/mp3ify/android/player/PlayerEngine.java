@@ -67,6 +67,7 @@ public final class PlayerEngine implements AutoCloseable {
     private final ListenableFuture<MediaController> controllerFuture;
     @Nullable private MediaController controller;
     private int requestedCurrentIndex = -1;
+    @Nullable private String restoreShuffleAfterTrackId;
     private volatile boolean closed;
 
     private final Player.Listener listener = new Player.Listener() {
@@ -81,6 +82,12 @@ public final class PlayerEngine implements AutoCloseable {
         }
 
         @Override public void onMediaItemTransition(@Nullable MediaItem item, int reason) {
+            if (item != null && restoreShuffleAfterTrackId != null
+                    && restoreShuffleAfterTrackId.equals(item.mediaId) && controller != null) {
+                restoreShuffleAfterTrackId = null;
+                controller.setShuffleModeEnabled(true);
+                shuffleEnabled.setValue(true);
+            }
             refreshSnapshot();
         }
 
@@ -208,6 +215,13 @@ public final class PlayerEngine implements AutoCloseable {
             final int insertAt = index;
             publishQueue();
             withController(player -> {
+                if (player.getShuffleModeEnabled()) {
+                    player.setShuffleModeEnabled(false);
+                    restoreShuffleAfterTrackId = track.id;
+                } else if (restoreShuffleAfterTrackId != null) {
+                    // A newer Play Next request becomes the immediate next item.
+                    restoreShuffleAfterTrackId = track.id;
+                }
                 player.addMediaItem(insertAt, toMediaItem(track));
                 refreshSnapshot();
             });
@@ -246,6 +260,7 @@ public final class PlayerEngine implements AutoCloseable {
     }
 
     public void setShuffle(boolean enabled) {
+        restoreShuffleAfterTrackId = null;
         shuffleEnabled.postValue(enabled);
         withController(player -> {
             player.setShuffleModeEnabled(enabled);

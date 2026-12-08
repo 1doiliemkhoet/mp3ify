@@ -96,7 +96,7 @@ public final class PlayerEngine implements AutoCloseable {
         }
 
         @Override public void onPlayerError(@NonNull PlaybackException error) {
-            playbackError.setValue(error.errorCodeName + ": " + error.getMessage());
+            playbackError.setValue(error.getErrorCodeName() + ": " + error.getMessage());
             refreshSnapshot();
         }
     };

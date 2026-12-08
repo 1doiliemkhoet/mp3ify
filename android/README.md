@@ -11,7 +11,8 @@ Java package: `io.mp3ify.android.music`. Room database: `mp3ify-music.db`, schem
 - Artist IDs use normalized artist names. Album IDs use volume name + MediaStore album ID.
 - Track metadata: title, artist, album, album artist, duration, MIME type, file size, track number, year and MediaStore timestamps.
 - `playlist_tracks` stores playlist membership and explicit ordering; `favorites` stores favorite membership and timestamp.
-- Scanner pages through MediaStore (250 rows) ordered by ascending row ID. Stale tracks are deleted only after a complete scan. Permission denial, interruption or provider errors retain existing records.
+- Scanner pages through the merged `MediaStore.VOLUME_EXTERNAL` collection (250 rows), ordered by `(MediaStore _ID, VOLUME_NAME)` with a composite keyset cursor. Track identity remains volume-scoped. Stale tracks are deleted only after a complete scan. Permission denial, interruption or provider errors retain existing records.
+- Scanner regression tests use an injected page source to cover complete-scan pruning, permission denial, provider failure before/after a successful page, page-boundary completeness, and equal MediaStore IDs across volume names. This verifies reconciliation and composite cursor behavior at the scanner boundary; it does not replace a physical multi-volume Android device/emulator test.
 - ArtworkCache extracts embedded artwork into app cache and does not create audio copies.
 
 ## Permission and scanner

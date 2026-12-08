@@ -1,11 +1,9 @@
-package io.mp3ify.android.music;
+package io.mp3ify.android.music.data.scanner;
 
 import android.content.Context;
 import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
 import io.mp3ify.android.music.data.db.MusicDatabase;
-import io.mp3ify.android.music.data.scanner.MusicScanner;
-import io.mp3ify.android.music.data.scanner.ScanResult;
 import io.mp3ify.android.music.model.Track;
 import org.junit.After;
 import org.junit.Before;

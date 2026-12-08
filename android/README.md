@@ -38,7 +38,7 @@ Version 1 is the initial schema. Do not enable destructive migration. Every futu
 
 ## Build and tests
 
-Requires JDK 17, Android SDK 35 and Gradle 8.9:
+Requires JDK 17, Android SDK 36 and Gradle 8.11.1:
 
 ```bash
 gradle -p android :app:assembleDebug
@@ -46,3 +46,55 @@ gradle -p android :app:testDebugUnitTest
 ```
 
 The Android CI builds the ARM64 debug APK. MediaStore behavior, permission flows and artwork extraction still require Android device/emulator verification.
+
+
+## Player Engine (Chat 02)
+
+The Player Engine is a Media3 1.11.1-backed runtime service. It does not add a Track entity or persistence layer.
+
+### Architecture and lifecycle
+
+- `io.mp3ify.android.player.PlaybackService` owns one ExoPlayer and one MediaSession through Media3 `MediaSessionService` (stable 1.11.1; compileSdk 36 / AGP 8.10.1 / Gradle 8.11.1). Media3 owns foreground promotion and the media notification while playback is active.
+- `PlayerEngine` is the UI-facing facade. Create one with `PlayerEngine.connect(context, musicLibraryRepository)`, observe its LiveData, and call its playback/queue methods from UI or ViewModel code.
+- Media item identity is `Track.id`; source is `Uri.parse(Track.contentUri)`. Title, artist and album are passed to MediaSession metadata.
+- Queue is in-memory only. The engine never creates a Room table, queries DAOs directly, or copies audio files.
+- ExoPlayer handles audio focus when configured with audio attributes and `handleAudioFocus=true`; it also handles audio-becoming-noisy (wired headset unplug/Bluetooth disconnect). MediaSession supplies system/lock-screen/headset media controls.
+- Android 13+ notification display is subject to the app's runtime `POST_NOTIFICATIONS` permission. The host UI should request it contextually; playback service permissions are declared in the manifest.
+
+### Public API for Chat 03
+
+```java
+PlayerEngine player = PlayerEngine.connect(context, musicLibraryRepository);
+player.play(track);
+player.playQueue(tracks, startIndex);
+player.pause();
+player.resume();
+player.seekTo(positionMs);
+player.next();
+player.previous();
+player.addToQueue(track);
+player.playNext(track);
+player.removeFromQueue(trackId);
+player.clearQueue();
+player.setShuffle(true);
+player.setRepeatMode(RepeatMode.ONE); // OFF, ONE, ALL
+
+player.currentTrack().observe(owner, track -> { /* render current item */ });
+player.playbackState().observe(owner, state -> { /* IDLE, BUFFERING, PLAYING, PAUSED, ENDED */ });
+player.currentPosition().observe(owner, positionMs -> { /* progress */ });
+player.duration().observe(owner, durationMs -> { /* duration */ });
+player.queue().observe(owner, tracks -> { /* queue in timeline order */ });
+player.currentQueueIndex().observe(owner, index -> { /* -1 when none */ });
+player.shuffleEnabled().observe(owner, enabled -> { /* shuffle */ });
+player.repeatMode().observe(owner, mode -> { /* repeat */ });
+player.playbackError().observe(owner, message -> { /* nullable error */ });
+
+// Optional: resolve by canonical library ID, without direct DAO access.
+player.playTrackById(trackId);
+```
+
+Call `player.close()` when the owning UI/controller scope is permanently finished. Do not close it on every Activity pause; playback must outlive the Activity. Queue order exposed to UI is the timeline order; shuffle changes traversal order, not the underlying queue list. Repeated Track IDs are allowed as distinct queue entries; `removeFromQueue(trackId)` removes the first matching occurrence.
+
+### Runtime verification boundary
+
+Build/unit-test results are reported in the workstream PR and CI. No physical device/emulator playback, screen-off, audio-focus interruption, notification permission, Bluetooth/headset, or lock-screen test is claimed until run on a real Android target.

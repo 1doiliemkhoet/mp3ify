@@ -32,6 +32,12 @@ public class MusicLibraryRepositoryTest {
  @Test public void favoriteCanBeAddedAndRemoved()throws Exception{db.trackDao().upsert(track("fav","Favorite track"));repository.setFavorite("fav",true).get();assertTrue(repository.isFavorite("fav").get());repository.setFavorite("fav",false).get();assertFalse(repository.isFavorite("fav").get());}
  @Test public void playlistRejectsDuplicateOrIncompleteReorder()throws Exception{
   db.trackDao().upsertAll(Arrays.asList(track("a","A"),track("b","B")));String id=repository.createPlaylist("Mix").get();repository.addTrackToPlaylist(id,"a").get();repository.addTrackToPlaylist(id,"b").get();
-  try{repository.reorderPlaylist(id,Arrays.asList("a","a"));fail("Expected invalid order");}catch(java.util.concurrent.ExecutionException e){assertTrue(e.getCause() instanceof IllegalArgumentException);}
+  try{repository.reorderPlaylist(id,Arrays.asList("a","a")).get();fail("Expected invalid order");}catch(java.util.concurrent.ExecutionException e){assertTrue(e.getCause() instanceof IllegalArgumentException);}
+ }
+ @Test public void databaseRetainsLibraryAfterCloseAndReopen(){
+  Context context=ApplicationProvider.getApplicationContext();String name="music-library-persistence-test.db";context.deleteDatabase(name);
+  MusicDatabase first=Room.databaseBuilder(context,MusicDatabase.class,name).allowMainThreadQueries().build();first.trackDao().upsert(track("persisted","Persistent song"));first.close();
+  MusicDatabase reopened=Room.databaseBuilder(context,MusicDatabase.class,name).allowMainThreadQueries().build();
+  assertEquals("Persistent song",reopened.trackDao().getById("persisted").title);reopened.close();context.deleteDatabase(name);
  }
 }

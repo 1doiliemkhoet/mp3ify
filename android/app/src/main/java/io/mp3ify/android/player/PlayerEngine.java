@@ -29,6 +29,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -64,20 +66,17 @@ public final class PlayerEngine implements AutoCloseable {
 
     private final ListenableFuture<MediaController> controllerFuture;
     @Nullable private MediaController controller;
+    private int requestedCurrentIndex = -1;
     private volatile boolean closed;
 
     private final Player.Listener listener = new Player.Listener() {
         @Override public void onPlaybackStateChanged(int state) {
-            switch (state) {
-                case Player.STATE_BUFFERING: playbackState.setValue(PlaybackState.BUFFERING); break;
-                case Player.STATE_READY: playbackState.setValue(PlaybackState.READY); break;
-                case Player.STATE_ENDED: playbackState.setValue(PlaybackState.ENDED); break;
-                default: playbackState.setValue(PlaybackState.IDLE); break;
-            }
+            updatePlaybackState();
             refreshSnapshot();
         }
 
         @Override public void onIsPlayingChanged(boolean isPlaying) {
+            updatePlaybackState();
             refreshSnapshot();
         }
 
@@ -163,7 +162,10 @@ public final class PlayerEngine implements AutoCloseable {
         }
         runOnMain(() -> {
             queueTracks.clear();
+            tracksById.clear();
             queueTracks.addAll(safe);
+            requestedCurrentIndex = startIndex;
+            currentQueueIndex.setValue(startIndex);
             for (Track track : safe) tracksById.put(track.id, track);
             publishQueue();
             withController(player -> {
@@ -200,8 +202,8 @@ public final class PlayerEngine implements AutoCloseable {
     public void playNext(@NonNull Track track) {
         runOnMain(() -> {
             tracksById.put(track.id, track);
-            int index = QueueMath.insertionIndexAfterCurrent(
-                    controller == null ? -1 : controller.getCurrentMediaItemIndex(), queueTracks.size());
+            int activeIndex = controller == null ? requestedCurrentIndex : controller.getCurrentMediaItemIndex();
+            int index = QueueMath.insertionIndexAfterCurrent(activeIndex, queueTracks.size());
             queueTracks.add(index, track);
             final int insertAt = index;
             publishQueue();
@@ -216,7 +218,8 @@ public final class PlayerEngine implements AutoCloseable {
         runOnMain(() -> {
             int index = indexOfTrack(trackId);
             if (index < 0) return;
-            queueTracks.remove(index);
+            Track removed = queueTracks.remove(index);
+            if (indexOfTrack(removed.id) < 0) tracksById.remove(removed.id);
             publishQueue();
             withController(player -> {
                 if (index < player.getMediaItemCount()) player.removeMediaItem(index);
@@ -228,6 +231,8 @@ public final class PlayerEngine implements AutoCloseable {
     public void clearQueue() {
         runOnMain(() -> {
             queueTracks.clear();
+            tracksById.clear();
+            requestedCurrentIndex = -1;
             publishQueue();
             withController(player -> {
                 player.clearMediaItems();
@@ -335,6 +340,9 @@ public final class PlayerEngine implements AutoCloseable {
         }
         queueTracks.clear();
         queueTracks.addAll(actual);
+        Set<String> liveIds = new HashSet<>();
+        for (Track track : actual) liveIds.add(track.id);
+        tracksById.keySet().retainAll(liveIds);
         publishQueue();
     }
 
@@ -342,9 +350,27 @@ public final class PlayerEngine implements AutoCloseable {
         queue.setValue(Collections.unmodifiableList(new ArrayList<>(queueTracks)));
     }
 
+    private void updatePlaybackState() {
+        if (controller == null) {
+            playbackState.setValue(PlaybackState.IDLE);
+            return;
+        }
+        if (controller.isPlaying()) {
+            playbackState.setValue(PlaybackState.PLAYING);
+            return;
+        }
+        switch (controller.getPlaybackState()) {
+            case Player.STATE_BUFFERING: playbackState.setValue(PlaybackState.BUFFERING); break;
+            case Player.STATE_READY: playbackState.setValue(PlaybackState.PAUSED); break;
+            case Player.STATE_ENDED: playbackState.setValue(PlaybackState.ENDED); break;
+            default: playbackState.setValue(PlaybackState.IDLE); break;
+        }
+    }
+
     private void refreshSnapshot() {
         if (controller == null) return;
         int index = controller.getCurrentMediaItemIndex();
+        requestedCurrentIndex = index;
         currentQueueIndex.setValue(index);
         Track track = index >= 0 && index < queueTracks.size() ? queueTracks.get(index) : null;
         currentTrack.setValue(track);

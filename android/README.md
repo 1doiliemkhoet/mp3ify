@@ -38,7 +38,7 @@ Version 1 is the initial schema. Do not enable destructive migration. Every futu
 
 ## Build and tests
 
-Requires JDK 17, Android SDK 35 and Gradle 8.9:
+Requires JDK 17, Android SDK 36 and Gradle 8.11.1:
 
 ```bash
 gradle -p android :app:assembleDebug
@@ -50,11 +50,11 @@ The Android CI builds the ARM64 debug APK. MediaStore behavior, permission flows
 
 ## Player Engine (Chat 02)
 
-The Player Engine is a Media3 1.10.1-backed runtime service. It does not add a Track entity or persistence layer.
+The Player Engine is a Media3 1.11.1-backed runtime service. It does not add a Track entity or persistence layer.
 
 ### Architecture and lifecycle
 
-- `io.mp3ify.android.player.PlaybackService` owns one ExoPlayer and one MediaSession through Media3 `MediaSessionService` (stable 1.10.1; compatible with the existing compileSdk 35 / AGP 8.7.3 baseline). Media3 owns foreground promotion and the media notification while playback is active.
+- `io.mp3ify.android.player.PlaybackService` owns one ExoPlayer and one MediaSession through Media3 `MediaSessionService` (stable 1.11.1; compileSdk 36 / AGP 8.10.1 / Gradle 8.11.1). Media3 owns foreground promotion and the media notification while playback is active.
 - `PlayerEngine` is the UI-facing facade. Create one with `PlayerEngine.connect(context, musicLibraryRepository)`, observe its LiveData, and call its playback/queue methods from UI or ViewModel code.
 - Media item identity is `Track.id`; source is `Uri.parse(Track.contentUri)`. Title, artist and album are passed to MediaSession metadata.
 - Queue is in-memory only. The engine never creates a Room table, queries DAOs directly, or copies audio files.

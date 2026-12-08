@@ -37,11 +37,10 @@ public class MusicScanner {
     Bundle args=new Bundle();
     args.putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER,MediaStore.Audio.Media._ID+" ASC");
     args.putInt(ContentResolver.QUERY_ARG_LIMIT,PAGE_SIZE);
-    String selection=MediaStore.Audio.Media._ID+" > ? AND "+MediaStore.Audio.Media.IS_MUSIC+" != 0";
-    args.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,selection);
+    args.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,MediaStore.Audio.Media._ID+" > ? AND "+MediaStore.Audio.Media.IS_MUSIC+" != 0");
     args.putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,new String[]{Long.toString(lastId)});
     List<Track> tracks=new ArrayList<>();Map<String,Artist> artists=new LinkedHashMap<>();Map<String,Album> albums=new LinkedHashMap<>();
-    try(Cursor c=context.getContentResolver().query(collection,COLUMNS,args)){
+    try(Cursor c=context.getContentResolver().query(collection,COLUMNS,args,null)){
      if(c==null)throw new IllegalStateException("MediaStore returned null cursor");
      if(!c.moveToFirst())break;
      do{

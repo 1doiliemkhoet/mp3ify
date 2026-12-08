@@ -167,22 +167,21 @@ public final class PlayerEngine implements AutoCloseable {
         if (startIndex < 0 || startIndex >= safe.size()) {
             throw new IndexOutOfBoundsException("startIndex=" + startIndex + ", size=" + safe.size());
         }
-        runOnMain(() -> {
+        runOnMain(() -> withController(player -> {
             queueTracks.clear();
             tracksById.clear();
             queueTracks.addAll(safe);
             requestedCurrentIndex = startIndex;
             currentQueueIndex.setValue(startIndex);
+            restoreShuffleAfterTrackId = null;
             for (Track track : safe) tracksById.put(track.id, track);
             publishQueue();
-            withController(player -> {
-                player.setMediaItems(toMediaItems(safe), startIndex, 0L);
-                player.prepare();
-                player.play();
-                playbackError.setValue(null);
-                refreshSnapshot();
-            });
-        });
+            player.setMediaItems(toMediaItems(safe), startIndex, 0L);
+            player.prepare();
+            player.play();
+            playbackError.setValue(null);
+            refreshSnapshot();
+        }));
     }
 
     public void pause() { withController(Player::pause); }
@@ -195,68 +194,65 @@ public final class PlayerEngine implements AutoCloseable {
     public void previous() { withController(Player::seekToPreviousMediaItem); }
 
     public void addToQueue(@NonNull Track track) {
-        runOnMain(() -> {
+        runOnMain(() -> withController(player -> {
             tracksById.put(track.id, track);
             queueTracks.add(track);
             publishQueue();
-            withController(player -> {
-                player.addMediaItem(toMediaItem(track));
-                refreshSnapshot();
-            });
-        });
+            player.addMediaItem(toMediaItem(track));
+            refreshSnapshot();
+        }));
     }
 
     public void playNext(@NonNull Track track) {
-        runOnMain(() -> {
+        runOnMain(() -> withController(player -> {
             tracksById.put(track.id, track);
-            int activeIndex = controller == null ? requestedCurrentIndex : controller.getCurrentMediaItemIndex();
-            int index = QueueMath.insertionIndexAfterCurrent(activeIndex, queueTracks.size());
+            int index = QueueMath.insertionIndexAfterCurrent(
+                    player.getCurrentMediaItemIndex(), player.getMediaItemCount());
             queueTracks.add(index, track);
-            final int insertAt = index;
             publishQueue();
-            withController(player -> {
-                if (player.getShuffleModeEnabled()) {
-                    player.setShuffleModeEnabled(false);
-                    restoreShuffleAfterTrackId = track.id;
-                } else if (restoreShuffleAfterTrackId != null) {
-                    // A newer Play Next request becomes the immediate next item.
-                    restoreShuffleAfterTrackId = track.id;
-                }
-                player.addMediaItem(insertAt, toMediaItem(track));
-                refreshSnapshot();
-            });
-        });
+            if (player.getShuffleModeEnabled()) {
+                player.setShuffleModeEnabled(false);
+                restoreShuffleAfterTrackId = track.id;
+            } else if (restoreShuffleAfterTrackId != null) {
+                // A newer Play Next request becomes the immediate next item.
+                restoreShuffleAfterTrackId = track.id;
+            }
+            player.addMediaItem(index, toMediaItem(track));
+            refreshSnapshot();
+        }));
     }
 
     public void removeFromQueue(@NonNull String trackId) {
-        runOnMain(() -> {
+        runOnMain(() -> withController(player -> {
             int index = indexOfTrack(trackId);
             if (index < 0) return;
             Track removed = queueTracks.remove(index);
             if (indexOfTrack(removed.id) < 0) tracksById.remove(removed.id);
+            if (removed.id.equals(restoreShuffleAfterTrackId)) {
+                restoreShuffleAfterTrackId = null;
+                player.setShuffleModeEnabled(true);
+                shuffleEnabled.setValue(true);
+            }
             publishQueue();
-            withController(player -> {
-                if (index < player.getMediaItemCount()) player.removeMediaItem(index);
-                refreshSnapshot();
-            });
-        });
+            if (index < player.getMediaItemCount()) player.removeMediaItem(index);
+            refreshSnapshot();
+        }));
     }
 
     public void clearQueue() {
-        runOnMain(() -> {
+        runOnMain(() -> withController(player -> {
+            player.clearMediaItems();
             queueTracks.clear();
             tracksById.clear();
             requestedCurrentIndex = -1;
+            restoreShuffleAfterTrackId = null;
             publishQueue();
-            withController(player -> {
-                player.clearMediaItems();
-                currentTrack.setValue(null);
-                currentQueueIndex.setValue(-1);
-                currentPosition.setValue(0L);
-                duration.setValue(0L);
-                playbackState.setValue(PlaybackState.IDLE);
-            });
-        });
+            currentTrack.setValue(null);
+            currentQueueIndex.setValue(-1);
+            currentPosition.setValue(0L);
+            duration.setValue(0L);
+            playbackState.setValue(PlaybackState.IDLE);
+        }));
     }
 
     public void setShuffle(boolean enabled) {

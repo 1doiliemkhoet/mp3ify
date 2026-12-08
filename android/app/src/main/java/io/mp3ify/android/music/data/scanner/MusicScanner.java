@@ -178,8 +178,8 @@ public class MusicScanner {
                 MediaStore.Audio.Media._ID + " ASC, " + MediaStore.MediaColumns.VOLUME_NAME + " ASC");
             args.putInt(ContentResolver.QUERY_ARG_LIMIT, limit);
             args.putString(ContentResolver.QUERY_ARG_SQL_SELECTION,
-                "(" + MediaStore.Audio.Media._ID + " > ?) OR (" + MediaStore.Audio.Media._ID
-                    + " = ? AND " + MediaStore.MediaColumns.VOLUME_NAME + " > ?) AND "
+                "((" + MediaStore.Audio.Media._ID + " > ?) OR (" + MediaStore.Audio.Media._ID
+                    + " = ? AND " + MediaStore.MediaColumns.VOLUME_NAME + " > ?)) AND "
                     + MediaStore.Audio.Media.IS_MUSIC + " != 0");
             args.putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,
                 new String[]{Long.toString(afterId), Long.toString(afterId), afterVolume});

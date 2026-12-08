@@ -15,4 +15,5 @@ import java.util.List;
  @Query("SELECT * FROM tracks WHERE title LIKE '%'||:q||'%' OR artist LIKE '%'||:q||'%' OR album LIKE '%'||:q||'%' ORDER BY title COLLATE NOCASE LIMIT :limit") LiveData<List<Track>> search(String q,int limit);
  @Query("DELETE FROM tracks WHERE scanToken != :token") int deleteNotSeenInScan(String token);
  @Query("SELECT * FROM tracks WHERE mediaStoreVolume=:volume AND mediaStoreId=:mediaId LIMIT 1") Track findByMediaStoreKey(String volume,long mediaId);
+ @Query("SELECT COUNT(*) FROM tracks") int countAll();
 }

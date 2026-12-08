@@ -198,8 +198,28 @@ public final class PlayerEngine implements AutoCloseable {
             refreshSnapshot();
         });
     }
-    public void next() { withController(Player::seekToNextMediaItem); }
-    public void previous() { withController(Player::seekToPreviousMediaItem); }
+    public void next() {
+        withController(player -> skipMediaItem(player, true));
+    }
+
+    public void previous() {
+        withController(player -> skipMediaItem(player, false));
+    }
+
+    private void skipMediaItem(MediaController player, boolean forward) {
+        boolean shouldResume = player.getPlayWhenReady();
+        int oldIndex = player.getCurrentMediaItemIndex();
+        long oldPosition = player.getCurrentPosition();
+        if (forward) player.seekToNextMediaItem();
+        else player.seekToPreviousMediaItem();
+        boolean changed = oldIndex != player.getCurrentMediaItemIndex()
+                || oldPosition != player.getCurrentPosition();
+        if (changed && player.getPlaybackState() == Player.STATE_IDLE) {
+            player.prepare();
+            if (shouldResume) player.play();
+        }
+        refreshSnapshot();
+    }
 
     public void addToQueue(@NonNull Track track) {
         runOnMain(() -> withController(player -> {

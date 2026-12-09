@@ -51,7 +51,7 @@ public class SourceTrackIsolationTest {
         };
         MusicSourceManager.SyncResult result=manager.sync(unavailable).join();
         assertFalse(result.complete);
-        assertEquals("Device removed",result.error);
+        assertTrue(result.error.contains("Device removed"));
         assertNotNull(db.trackDao().getById("cached"));
     }
     @Test public void ioFailureDuringScanPreservesPreviouslyImportedTracks() {

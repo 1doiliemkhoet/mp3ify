@@ -1,4 +1,8 @@
-package io.mp3ify.android.music.source;
+package io.mp3ify.android.music;
+
+import io.mp3ify.android.music.source.MusicSource;
+import io.mp3ify.android.music.source.MusicSourceRegistry;
+import io.mp3ify.android.music.source.MusicSourceManager;
 
 import static org.junit.Assert.*;
 import android.content.Context;

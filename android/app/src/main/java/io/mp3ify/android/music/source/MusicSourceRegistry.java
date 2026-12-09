@@ -51,5 +51,5 @@ public final class MusicSourceRegistry {
         } catch(Exception e) { throw new IllegalStateException(e); }
     }
     public static String trackId(String documentUri) { return sha256("saf-track:"+documentUri); }
-    public static String volume(String sourceId) { return "saf:"+sourceId; }
+    public static String volume(String sourceId) { return "source:saf:"+sourceId; }
 }

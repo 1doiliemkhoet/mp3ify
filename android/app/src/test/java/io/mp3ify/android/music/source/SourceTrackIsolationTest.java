@@ -9,7 +9,10 @@ import io.mp3ify.android.music.model.Track;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
 
+@RunWith(RobolectricTestRunner.class)
 public class SourceTrackIsolationTest {
     private MusicDatabase db;
     @Before public void setUp() {

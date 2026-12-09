@@ -121,7 +121,8 @@ public final class SafFolderMusicSource implements MusicSource {
         } catch(RuntimeException ignored) {
             // Metadata extraction is best-effort; the content URI may still be playable.
         } finally {
-            try { retriever.release(); } catch(RuntimeException ignored) {}
+            // release() declares IOException; cleanup must not mask a successful scan or metadata result.
+            try { retriever.release(); } catch(IOException ignored) {} catch(RuntimeException ignored) {}
         }
     }
     private static String stripExtension(String name) {

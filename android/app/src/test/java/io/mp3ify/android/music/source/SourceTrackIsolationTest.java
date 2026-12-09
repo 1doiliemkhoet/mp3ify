@@ -2,10 +2,12 @@ package io.mp3ify.android.music;
 
 import io.mp3ify.android.music.source.MusicSource;
 import io.mp3ify.android.music.source.MusicSourceRegistry;
+import io.mp3ify.android.music.source.MusicSourceRecord;
 import io.mp3ify.android.music.source.MusicSourceManager;
 
 import static org.junit.Assert.*;
 import android.content.Context;
+import android.net.Uri;
 import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
 import io.mp3ify.android.music.data.db.MusicDatabase;
@@ -30,7 +32,7 @@ public class SourceTrackIsolationTest {
     }
     @Test public void mediaStoreReconciliationNeverDeletesSafRows() {
         db.trackDao().upsert(track("local","external_primary","old"));
-        db.trackDao().upsert(track("saf","source:saf:folder","old"));
+        db.trackDao().upsert(track("saf","source:saf_tree:folder","old"));
         assertEquals(1,db.trackDao().deleteNotSeenInScan("new"));
         assertNull(db.trackDao().getById("local"));
         assertNotNull(db.trackDao().getById("saf"));
@@ -52,10 +54,21 @@ public class SourceTrackIsolationTest {
         assertNotNull(db.trackDao().getById("cached"));
     }
     @Test public void sourceSyncOnlyPrunesRowsBelongingToThatSource() {
-        db.trackDao().upsert(track("a","source:saf:folder-a","old"));
-        db.trackDao().upsert(track("b","source:saf:folder-b","old"));
-        assertEquals(1,db.trackDao().deleteNotSeenForSource("source:saf:folder-a","new"));
+        db.trackDao().upsert(track("a","source:saf_tree:folder-a","old"));
+        db.trackDao().upsert(track("b","source:saf_tree:folder-b","old"));
+        assertEquals(1,db.trackDao().deleteNotSeenForSource("source:saf_tree:folder-a","new"));
         assertNull(db.trackDao().getById("a"));
         assertNotNull(db.trackDao().getById("b"));
+    }
+    @Test public void disconnectDeletesRowsUsingTheSameProviderNamespaceAsSync() {
+        Context context=ApplicationProvider.getApplicationContext();
+        MusicSourceRegistry registry=new MusicSourceRegistry(context);
+        Uri uri=Uri.parse("content://com.android.externalstorage.documents/tree/primary%3AMusic");
+        MusicSourceRecord record=registry.addFolder("Music",uri);
+        String namespace=MusicSourceRegistry.namespace(record.type,record.id);
+        db.trackDao().upsert(track("folder-track",namespace,"sync-token"));
+        MusicSourceManager manager=new MusicSourceManager(context,db,registry,Runnable::run);
+        assertTrue(manager.remove(record).join());
+        assertNull(db.trackDao().getById("folder-track"));
     }
 }

@@ -50,19 +50,24 @@ public final class MusicSourcesActivity extends Activity {
             sync.setOnClickListener(v->{
                 sync.setEnabled(false);
                 detail.setText("Syncing…");
-                manager.sync(source).whenComplete((result,failure)->runOnUiThread(()->{
+                try {
+                    manager.sync(source).whenComplete((result,failure)->runOnUiThread(()->{
+                        sync.setEnabled(true);
+                        if(isFinishing() || isDestroyed()) return;
+                        if(failure!=null) {
+                            Throwable cause=failure;
+                            while(cause.getCause()!=null && cause.getCause()!=cause) cause=cause.getCause();
+                            detail.setText("Sync failed · "+(cause.getMessage()==null?cause.getClass().getSimpleName():cause.getMessage()));
+                        } else if(result==null) {
+                            detail.setText("Sync failed · no result returned");
+                        } else {
+                            detail.setText(result.complete?"Available · "+result.imported+" tracks":"Unavailable · "+result.error);
+                        }
+                    }));
+                } catch(RuntimeException failure) {
                     sync.setEnabled(true);
-                    if(isFinishing() || isDestroyed()) return;
-                    if(failure!=null) {
-                        Throwable cause=failure;
-                        while(cause.getCause()!=null && cause.getCause()!=cause) cause=cause.getCause();
-                        detail.setText("Sync failed · "+(cause.getMessage()==null?cause.getClass().getSimpleName():cause.getMessage()));
-                    } else if(result==null) {
-                        detail.setText("Sync failed · no result returned");
-                    } else {
-                        detail.setText(result.complete?"Available · "+result.imported+" tracks":"Unavailable · "+result.error);
-                    }
-                }));
+                    detail.setText("Sync failed · "+(failure.getMessage()==null?failure.getClass().getSimpleName():failure.getMessage()));
+                }
             });
             remove.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Disconnect source?").setMessage("Imported tracks from this folder will be removed from the library.").setNegativeButton("Cancel",null).setPositiveButton("Disconnect",(d,w)->manager.remove(source).thenRun(()->runOnUiThread(this::render))).show());
         }

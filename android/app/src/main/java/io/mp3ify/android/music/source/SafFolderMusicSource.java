@@ -1,6 +1,7 @@
 package io.mp3ify.android.music.source;
 
 import android.content.Context;
+import java.io.IOException;
 import android.database.Cursor;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
@@ -83,8 +84,19 @@ public final class SafFolderMusicSource implements MusicSource {
         } catch(SecurityException e) {
             throw e;
         } catch(RuntimeException e) {
+            IOException io=findIOException(e);
+            if(io!=null) throw new IOException("SAF provider I/O failed while enumerating a folder; existing imported tracks were preserved.",io);
             throw new IllegalStateException("Folder scan failed before completion; existing imported tracks were preserved.",e);
         }
+    }
+    private static IOException findIOException(Throwable error) {
+        Throwable current=error;
+        java.util.Set<Throwable> seen=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Throwable,Boolean>());
+        while(current!=null && seen.add(current)) {
+            if(current instanceof IOException) return (IOException)current;
+            current=current.getCause();
+        }
+        return null;
     }
     private void readMetadata(Uri uri,Track t) {
         MediaMetadataRetriever retriever=new MediaMetadataRetriever();

@@ -31,7 +31,7 @@ public class SourceTrackIsolationTest {
     @Test public void sourceSyncOnlyPrunesRowsBelongingToThatSource() {
         db.trackDao().upsert(track("a","source:saf:folder-a","old"));
         db.trackDao().upsert(track("b","source:saf:folder-b","old"));
-        assertEquals(1,db.trackDao().deleteNotSeenForSource("saf:folder-a","new"));
+        assertEquals(1,db.trackDao().deleteNotSeenForSource("source:saf:folder-a","new"));
         assertNull(db.trackDao().getById("a"));
         assertNotNull(db.trackDao().getById("b"));
     }

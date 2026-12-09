@@ -23,14 +23,14 @@ public class SourceTrackIsolationTest {
     }
     @Test public void mediaStoreReconciliationNeverDeletesSafRows() {
         db.trackDao().upsert(track("local","external_primary","old"));
-        db.trackDao().upsert(track("saf","saf:folder","old"));
+        db.trackDao().upsert(track("saf","source:saf:folder","old"));
         assertEquals(1,db.trackDao().deleteNotSeenInScan("new"));
         assertNull(db.trackDao().getById("local"));
         assertNotNull(db.trackDao().getById("saf"));
     }
     @Test public void sourceSyncOnlyPrunesRowsBelongingToThatSource() {
-        db.trackDao().upsert(track("a","saf:folder-a","old"));
-        db.trackDao().upsert(track("b","saf:folder-b","old"));
+        db.trackDao().upsert(track("a","source:saf:folder-a","old"));
+        db.trackDao().upsert(track("b","source:saf:folder-b","old"));
         assertEquals(1,db.trackDao().deleteNotSeenForSource("saf:folder-a","new"));
         assertNull(db.trackDao().getById("a"));
         assertNotNull(db.trackDao().getById("b"));

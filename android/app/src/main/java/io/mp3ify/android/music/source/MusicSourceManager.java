@@ -31,7 +31,7 @@ public final class MusicSourceManager {
     public MusicSourceManager(Context context,MusicDatabase db) {
         this(context,db,new MusicSourceRegistry(context),Executors.newSingleThreadExecutor());
     }
-    MusicSourceManager(Context context,MusicDatabase db,MusicSourceRegistry registry,Executor worker) {
+    public MusicSourceManager(Context context,MusicDatabase db,MusicSourceRegistry registry,Executor worker) {
         this.context=context.getApplicationContext(); this.db=db; this.registry=registry; this.worker=worker;
     }
     public MusicSourceRegistry registry(){return registry;}

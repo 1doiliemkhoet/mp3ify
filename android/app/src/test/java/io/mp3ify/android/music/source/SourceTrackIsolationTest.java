@@ -8,6 +8,7 @@ import io.mp3ify.android.music.source.MusicSourceManager;
 import static org.junit.Assert.*;
 import android.content.Context;
 import android.net.Uri;
+import java.io.IOException;
 import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
 import io.mp3ify.android.music.data.db.MusicDatabase;
@@ -52,6 +53,23 @@ public class SourceTrackIsolationTest {
         assertFalse(result.complete);
         assertEquals("Device removed",result.error);
         assertNotNull(db.trackDao().getById("cached"));
+    }
+    @Test public void ioFailureDuringScanPreservesPreviouslyImportedTracks() {
+        Track existing=track("cached-io","source:removable:device-io","old");
+        db.trackDao().upsert(existing);
+        MusicSourceRegistry registry=new MusicSourceRegistry(ApplicationProvider.getApplicationContext());
+        MusicSourceManager manager=new MusicSourceManager(ApplicationProvider.getApplicationContext(),db,registry,Runnable::run);
+        MusicSource broken=new MusicSource() {
+            public String id(){return "device-io";}
+            public String type(){return "removable";}
+            public String displayName(){return "USB drive";}
+            public java.util.List<Track> scan() throws Exception {throw new IOException("provider read failed");}
+        };
+        MusicSourceManager.SyncResult result=manager.sync(broken).join();
+        assertFalse(result.complete);
+        assertTrue(result.error.contains("I/O error"));
+        assertTrue(result.error.contains("provider read failed"));
+        assertNotNull(db.trackDao().getById("cached-io"));
     }
     @Test public void sourceSyncOnlyPrunesRowsBelongingToThatSource() {
         db.trackDao().upsert(track("a","source:saf_tree:folder-a","old"));

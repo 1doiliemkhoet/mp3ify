@@ -51,7 +51,7 @@ public final class MusicSourceRegistry {
         } catch(Exception e) { throw new IllegalStateException(e); }
     }
     public static String trackId(String documentUri) { return sha256("saf-track:"+documentUri); }
-    public static String volume(String sourceId) { return namespace("saf",sourceId); }
+    public static String volume(String sourceId) { return namespace("saf_tree",sourceId); }
     public static String namespace(String type,String sourceId) {
         if(MusicSourceRecord.blank(type)||MusicSourceRecord.blank(sourceId)) throw new IllegalArgumentException("Source type and ID are required");
         return "source:"+type+":"+sourceId;

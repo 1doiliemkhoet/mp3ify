@@ -114,3 +114,29 @@ The launcher now opens `MusicHomeActivity`, a native Android Views experience th
 - No new database, playback service, Track model or third-party UI dependency is introduced.
 
 Build and device verification remain required. The UI implementation has not yet been certified on a physical Android device; accessibility, compact-screen layout, artwork rendering and playback lifecycle need runtime QA.
+
+
+## Music Sources (Chat 04)
+
+### Supported now: user-selected local folders (SAF)
+
+- The Settings > Music Sources screen connects folders using Android's Storage Access Framework. MP3fy only traverses the selected tree URI; it does not crawl arbitrary filesystem paths.
+- Read access is persisted with `takePersistableUriPermission`. If the grant is revoked or the provider/device disappears, sync reports the source unavailable and preserves the last successful imported rows.
+- Audio documents are mapped to the existing Room `Track` entity. `Track.contentUri` is the document content URI and is passed unchanged to the existing Media3 PlayerEngine. Metadata is read with `MediaMetadataRetriever`; artist/album metadata is mapped to the existing Artist/Album entities.
+- Source definitions are stored in app-private SharedPreferences; no passwords or access tokens are stored. Imported rows use the reserved `source:` namespace in the existing `Track.mediaStoreVolume` field. No second Track model/database or Room schema migration is introduced.
+- Source sync runs on a worker executor and upserts + prunes rows for that one source in a Room transaction. Failed/incomplete scans do not prune old rows. MediaStore reconciliation explicitly excludes all `source:` rows so a normal device scan cannot delete imported tracks.
+- Disconnect removes that source's imported tracks and releases its persisted read grant. Playlist/favorite references follow existing Room foreign-key behavior.
+
+### External storage / USB OTG
+
+A USB/OTG volume is available through this same SAF flow only when Android's document picker and the attached storage provider expose it and grant a readable tree URI. The app does not bypass Android storage permissions or retain raw filesystem paths. Unplug/revocation failures are reported as unavailable; last successful rows are retained until the user reconnects or explicitly disconnects.
+
+### Online services — integration decision
+
+- The existing Android downloader uses yt-dlp Android + FFmpeg for a user-entered HTTP(S) download/convert workflow. It is not a general streaming API, does not establish playback rights, and is not reused as a hidden streaming resolver.
+- No third-party online streaming provider is enabled by this workstream. A provider must expose a documented, permitted API and grant the required playback rights; provider-specific OAuth tokens must use Android Keystore-backed secure storage and must never be logged or stored in plaintext preferences.
+- Sites without a documented authorized API, services that prohibit this use, private/undocumented endpoints, DRM/paywall bypass and unauthorized downloads are **NOT SUPPORTED**. No scraping or private API emulation is performed.
+
+### Adding another provider
+
+Implement `MusicSource` with a stable source ID/type and a scan/resolution contract; namespace its rows under `source:<type>:` in the existing Track model. Keep URI grants/auth lifecycle provider-owned, map metadata to the existing Track/Artist/Album models, and ensure provider-specific sync prunes only its own namespace after a complete successful scan. PlayerEngine remains source-agnostic as long as the provider supplies a playable Android content/https URI that its data source can legally and technically open.

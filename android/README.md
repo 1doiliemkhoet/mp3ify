@@ -98,3 +98,19 @@ Call `player.close()` when the owning UI/controller scope is permanently finishe
 ### Runtime verification boundary
 
 Build/unit-test results are reported in the workstream PR and CI. No physical device/emulator playback, screen-off, audio-focus interruption, notification permission, Bluetooth/headset, or lock-screen test is claimed until run on a real Android target.
+
+
+## Android UI/UX (Chat 03)
+
+The launcher now opens `MusicHomeActivity`, a native Android Views experience that consumes the existing Room-backed `MusicLibraryRepository` and Media3 `PlayerEngine`. The original downloader remains available through `MainActivity`; its SEND intent entry point is retained.
+
+- Home surfaces actual tracks, albums, artists and playlists from repository LiveData.
+- Library exposes songs, artists, albums, playlists and favorites; search delegates to `searchTracks`.
+- Now Playing, mini-player and queue bind to PlayerEngine LiveData and public controls.
+- Playlist creation and playback use the existing repository contract.
+- Embedded artwork is loaded asynchronously through `ArtworkCache`.
+- Settings exposes theme, permission, scan and downloader actions.
+- Music access uses `MusicScanner.requiredReadPermission()`; scans run on a worker executor.
+- No new database, playback service, Track model or third-party UI dependency is introduced.
+
+Build and device verification remain required. The UI implementation has not yet been certified on a physical Android device; accessibility, compact-screen layout, artwork rendering and playback lifecycle need runtime QA.

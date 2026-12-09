@@ -45,15 +45,18 @@ public final class MusicSourceManager {
     }
 
     public CompletableFuture<SyncResult> sync(MusicSourceRecord record) {
-        return CompletableFuture.supplyAsync(()->syncBlocking(record),worker);
+        return sync(new SafFolderMusicSource(context,record));
     }
-    private SyncResult syncBlocking(MusicSourceRecord record) {
+    /** Generic entry point for future local, removable or authorized online providers. */
+    public CompletableFuture<SyncResult> sync(MusicSource source) {
+        return CompletableFuture.supplyAsync(()->syncBlocking(source),worker);
+    }
+    private SyncResult syncBlocking(MusicSource source) {
         try {
-            MusicSource source=new SafFolderMusicSource(context,record);
             List<Track> tracks=source.scan();
             String token=UUID.randomUUID().toString();
             for(Track t:tracks) t.scanToken=token;
-            String volume=MusicSourceRegistry.volume(record.id);
+            String volume=MusicSourceRegistry.namespace(source.type(),source.id());
             Map<String,Artist> artists=new LinkedHashMap<>();
             Map<String,Album> albums=new LinkedHashMap<>();
             for(Track t:tracks) {
@@ -73,9 +76,9 @@ public final class MusicSourceManager {
                 db.albumDao().deleteUnused();
                 db.artistDao().deleteUnused();
             });
-            return new SyncResult(record.id,tracks.size(),null,true);
+            return new SyncResult(source.id(),tracks.size(),null,true);
         } catch(Exception e) {
-            return new SyncResult(record.id,0,e.getMessage()==null?e.getClass().getSimpleName():e.getMessage(),false);
+            return new SyncResult(source.id(),0,e.getMessage()==null?e.getClass().getSimpleName():e.getMessage(),false);
         }
     }
 

@@ -1,0 +1,38 @@
+package io.mp3ify.android.music.source;
+
+import static org.junit.Assert.*;
+import android.content.Context;
+import androidx.room.Room;
+import androidx.test.core.app.ApplicationProvider;
+import io.mp3ify.android.music.data.db.MusicDatabase;
+import io.mp3ify.android.music.model.Track;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+public class SourceTrackIsolationTest {
+    private MusicDatabase db;
+    @Before public void setUp() {
+        Context context=ApplicationProvider.getApplicationContext();
+        db=Room.inMemoryDatabaseBuilder(context,MusicDatabase.class).allowMainThreadQueries().build();
+    }
+    @After public void tearDown(){if(db!=null)db.close();}
+    private Track track(String id,String volume,String token) {
+        Track t=new Track();t.id=id;t.mediaStoreVolume=volume;t.mediaStoreId=id.hashCode();
+        t.contentUri="content://test/"+id;t.title=id;t.scanToken=token;return t;
+    }
+    @Test public void mediaStoreReconciliationNeverDeletesSafRows() {
+        db.trackDao().upsert(track("local","external_primary","old"));
+        db.trackDao().upsert(track("saf","saf:folder","old"));
+        assertEquals(1,db.trackDao().deleteNotSeenInScan("new"));
+        assertNull(db.trackDao().getById("local"));
+        assertNotNull(db.trackDao().getById("saf"));
+    }
+    @Test public void sourceSyncOnlyPrunesRowsBelongingToThatSource() {
+        db.trackDao().upsert(track("a","saf:folder-a","old"));
+        db.trackDao().upsert(track("b","saf:folder-b","old"));
+        assertEquals(1,db.trackDao().deleteNotSeenForSource("saf:folder-a","new"));
+        assertNull(db.trackDao().getById("a"));
+        assertNotNull(db.trackDao().getById("b"));
+    }
+}

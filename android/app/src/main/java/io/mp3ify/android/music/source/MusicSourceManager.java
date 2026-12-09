@@ -4,6 +4,10 @@ import android.content.Context;
 import android.net.Uri;
 import io.mp3ify.android.music.data.db.MusicDatabase;
 import io.mp3ify.android.music.model.Track;
+import io.mp3ify.android.music.model.Artist;
+import io.mp3ify.android.music.model.Album;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -50,9 +54,24 @@ public final class MusicSourceManager {
             String token=UUID.randomUUID().toString();
             for(Track t:tracks) t.scanToken=token;
             String volume=MusicSourceRegistry.volume(record.id);
+            Map<String,Artist> artists=new LinkedHashMap<>();
+            Map<String,Album> albums=new LinkedHashMap<>();
+            for(Track t:tracks) {
+                if(t.artistId!=null && t.artist!=null) {
+                    Artist a=new Artist(); a.id=t.artistId; a.name=t.artist; a.updatedAt=System.currentTimeMillis(); artists.put(a.id,a);
+                }
+                if(t.albumId!=null && t.album!=null) {
+                    Album a=new Album(); a.id=t.albumId; a.title=t.album; a.artistId=t.artistId; a.artist=t.artist;
+                    a.albumArtist=t.albumArtist; a.year=t.year; a.updatedAt=System.currentTimeMillis(); albums.put(a.id,a);
+                }
+            }
             db.runInTransaction(()->{
+                if(!artists.isEmpty()) db.artistDao().upsertAll(new ArrayList<>(artists.values()));
+                if(!albums.isEmpty()) db.albumDao().upsertAll(new ArrayList<>(albums.values()));
                 if(!tracks.isEmpty()) db.trackDao().upsertAll(tracks);
                 db.trackDao().deleteNotSeenForSource(volume,token);
+                db.albumDao().deleteUnused();
+                db.artistDao().deleteUnused();
             });
             return new SyncResult(record.id,tracks.size(),null,true);
         } catch(Exception e) {

@@ -6,6 +6,7 @@ import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
 import io.mp3ify.android.music.data.db.MusicDatabase;
 import io.mp3ify.android.music.model.Track;
+import java.util.Collections;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -27,6 +28,22 @@ public class SourceTrackIsolationTest {
         assertEquals(1,db.trackDao().deleteNotSeenInScan("new"));
         assertNull(db.trackDao().getById("local"));
         assertNotNull(db.trackDao().getById("saf"));
+    }
+    @Test public void unavailableSourcePreservesPreviouslyImportedTracks() {
+        Track existing=track("cached","source:removable:device-1","old");
+        db.trackDao().upsert(existing);
+        MusicSourceRegistry registry=new MusicSourceRegistry(ApplicationProvider.getApplicationContext());
+        MusicSourceManager manager=new MusicSourceManager(ApplicationProvider.getApplicationContext(),db,registry,Runnable::run);
+        MusicSource unavailable=new MusicSource() {
+            public String id(){return "device-1";}
+            public String type(){return "removable";}
+            public String displayName(){return "USB drive";}
+            public java.util.List<Track> scan(){throw new SecurityException("Device removed");}
+        };
+        MusicSourceManager.SyncResult result=manager.sync(unavailable).join();
+        assertFalse(result.complete);
+        assertEquals("Device removed",result.error);
+        assertNotNull(db.trackDao().getById("cached"));
     }
     @Test public void sourceSyncOnlyPrunesRowsBelongingToThatSource() {
         db.trackDao().upsert(track("a","source:saf:folder-a","old"));

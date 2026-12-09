@@ -5,7 +5,10 @@ import android.net.Uri;
 import androidx.test.core.app.ApplicationProvider;
 import android.content.Context;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
 
+@RunWith(RobolectricTestRunner.class)
 public class MusicSourceRegistryTest {
     @Test public void sameFolderHasStableUniqueIdAndCanBeRemoved() {
         Context context=ApplicationProvider.getApplicationContext();

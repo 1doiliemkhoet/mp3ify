@@ -6,6 +6,8 @@ import android.net.Uri;
 import android.provider.DocumentsContract;
 import androidx.documentfile.provider.DocumentFile;
 import io.mp3ify.android.music.model.Track;
+import io.mp3ify.android.music.model.Artist;
+import io.mp3ify.android.music.model.Album;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -63,6 +65,13 @@ public final class SafFolderMusicSource implements MusicSource {
                 String duration=retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
                 if(!MusicSourceRecord.blank(title)) t.title=title;
                 t.artist=artist; t.album=album;
+                if(!MusicSourceRecord.blank(artist)) t.artistId=MusicSourceRegistry.sha256("artist:"+artist.trim().toLowerCase(Locale.ROOT));
+                if(!MusicSourceRecord.blank(album)) t.albumId=MusicSourceRegistry.sha256("album:"+record.id+":"+album.trim().toLowerCase(Locale.ROOT)+":"+String.valueOf(artist).toLowerCase(Locale.ROOT));
+                t.albumArtist=retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST);
+                String trackNumber=retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER);
+                if(!MusicSourceRecord.blank(trackNumber)) try { t.trackNumber=Integer.parseInt(trackNumber.split("/")[0]); } catch(NumberFormatException ignored) {}
+                String year=retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR);
+                if(!MusicSourceRecord.blank(year)) try { t.year=Integer.parseInt(year); } catch(NumberFormatException ignored) {}
                 if(!MusicSourceRecord.blank(duration)) try { t.durationMs=Long.parseLong(duration); } catch(NumberFormatException ignored) {}
             } catch(SecurityException e) { throw e; }
             catch(RuntimeException ignored) { /* Unsupported metadata does not make a playable URI invalid. */ }

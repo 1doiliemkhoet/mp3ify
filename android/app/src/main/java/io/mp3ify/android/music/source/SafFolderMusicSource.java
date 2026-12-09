@@ -11,6 +11,7 @@ import java.util.Locale;
 
 /** SAF tree source. It only traverses the tree URI explicitly granted by the user. */
 public final class SafFolderMusicSource implements MusicSource {
+    private static final int MAX_DEPTH=32;
     private final Context context;
     private final MusicSourceRecord record;
     public SafFolderMusicSource(Context context, MusicSourceRecord record) {
@@ -35,9 +36,12 @@ public final class SafFolderMusicSource implements MusicSource {
         return false;
     }
     private void walk(DocumentFile folder,List<Track> out,int depth) throws Exception {
-        if(depth>32) return;
+        // A truncated traversal must fail: the manager prunes stale rows only after scan() succeeds.
+        if(depth>MAX_DEPTH) throw new IllegalStateException("Folder nesting exceeds supported scan depth; no tracks were removed.");
         DocumentFile[] children=folder.listFiles();
+        if(children==null) throw new IllegalStateException("Could not enumerate selected folder; no tracks were removed.");
         for(DocumentFile child:children) {
+            if(child==null) throw new IllegalStateException("Folder provider returned an invalid entry; no tracks were removed.");
             if(child.isDirectory()) { walk(child,out,depth+1); continue; }
             if(!child.isFile()) continue;
             String mime=child.getType();
@@ -48,7 +52,7 @@ public final class SafFolderMusicSource implements MusicSource {
             t.contentUri=uri.toString();
             t.mediaStoreVolume=MusicSourceRegistry.volume(record.id);
             t.mediaStoreId=Integer.toUnsignedLong(uri.toString().hashCode());
-            t.scanToken=""; // Set to the current source sync token by the manager.
+            t.scanToken="";
             t.title=child.getName()==null?"Unknown title":stripExtension(child.getName());
             t.mimeType=mime;
             t.fileSize=Math.max(0,child.length());

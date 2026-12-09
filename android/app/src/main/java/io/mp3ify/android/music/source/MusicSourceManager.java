@@ -55,8 +55,13 @@ public final class MusicSourceManager {
         try {
             List<Track> tracks=source.scan();
             String token=UUID.randomUUID().toString();
-            for(Track t:tracks) t.scanToken=token;
             String volume=MusicSourceRegistry.namespace(source.type(),source.id());
+            for(Track t:tracks) {
+                if(t==null || t.id==null || t.id.trim().isEmpty() || t.contentUri==null || t.contentUri.trim().isEmpty())
+                    throw new IllegalStateException("Source returned a track without a stable ID or playable URI");
+                t.mediaStoreVolume=volume;
+                t.scanToken=token;
+            }
             Map<String,Artist> artists=new LinkedHashMap<>();
             Map<String,Album> albums=new LinkedHashMap<>();
             for(Track t:tracks) {

@@ -30,10 +30,8 @@ public final class MusicSourcesActivity extends Activity {
         if(request!=PICK_FOLDER||result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
         try {
-            int flags=data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION;
-            getContentResolver().takePersistableUriPermission(uri,flags);
-            String name=uri.getLastPathSegment();
-            manager.registry().addFolder(name==null?"Selected folder":name,uri);
+            String name=Uri.decode(uri.getLastPathSegment());
+            manager.connectFolder(uri,name==null?"Selected folder":name);
             render();
         } catch(Exception e) { message("Could not connect folder: "+e.getMessage()); }
     }

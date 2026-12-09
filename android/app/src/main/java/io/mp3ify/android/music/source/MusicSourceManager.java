@@ -82,7 +82,11 @@ public final class MusicSourceManager {
     public CompletableFuture<Boolean> remove(MusicSourceRecord record) {
         return CompletableFuture.supplyAsync(()->{
             boolean removed=registry.remove(record.id);
-            db.trackDao().deleteSourceTracks(MusicSourceRegistry.volume(record.id));
+            db.runInTransaction(()->{
+                db.trackDao().deleteSourceTracks(MusicSourceRegistry.volume(record.id));
+                db.albumDao().deleteUnused();
+                db.artistDao().deleteUnused();
+            });
             try {
                 Uri uri=Uri.parse(record.uri);
                 context.getContentResolver().releasePersistableUriPermission(uri,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);

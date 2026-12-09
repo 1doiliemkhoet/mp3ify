@@ -23,6 +23,6 @@ public class MusicSourceRegistryTest {
         String a=MusicSourceRegistry.trackId("content://provider/document/1");
         assertEquals(a,MusicSourceRegistry.trackId("content://provider/document/1"));
         assertNotEquals(a,MusicSourceRegistry.trackId("content://provider/document/2"));
-        assertTrue(MusicSourceRegistry.volume("abc").startsWith("saf:"));
+        assertTrue(MusicSourceRegistry.volume("abc").startsWith("source:saf:"));
     }
 }

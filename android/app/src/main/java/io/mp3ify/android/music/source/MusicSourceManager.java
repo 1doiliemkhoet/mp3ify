@@ -6,6 +6,7 @@ import io.mp3ify.android.music.data.db.MusicDatabase;
 import io.mp3ify.android.music.model.Track;
 import io.mp3ify.android.music.model.Artist;
 import io.mp3ify.android.music.model.Album;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.ArrayList;
@@ -81,9 +82,16 @@ public final class MusicSourceManager {
                 db.artistDao().deleteUnused();
             });
             return new SyncResult(source.id(),tracks.size(),null,true);
+        } catch(IOException e) {
+            return new SyncResult(source.id(),0,"I/O error while reading source; previous tracks were preserved. "+errorMessage(e),false);
+        } catch(SecurityException e) {
+            return new SyncResult(source.id(),0,"Source permission or access error; previous tracks were preserved. "+errorMessage(e),false);
         } catch(Exception e) {
-            return new SyncResult(source.id(),0,e.getMessage()==null?e.getClass().getSimpleName():e.getMessage(),false);
+            return new SyncResult(source.id(),0,"Source sync failed; previous tracks were preserved. "+errorMessage(e),false);
         }
+    }
+    private static String errorMessage(Exception e) {
+        return e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();
     }
 
     public CompletableFuture<Boolean> remove(MusicSourceRecord record) {

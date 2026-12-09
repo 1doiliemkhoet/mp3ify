@@ -38,8 +38,7 @@ public final class MusicSourceManager {
 
     public MusicSourceRecord connectFolder(Uri treeUri,String displayName) {
         if(treeUri==null) throw new IllegalArgumentException("Folder URI is required");
-        int flags=android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION|android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
-        try { context.getContentResolver().takePersistableUriPermission(treeUri,flags & android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+        try { context.getContentResolver().takePersistableUriPermission(treeUri,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION); }
         catch(SecurityException e) { throw new IllegalStateException("Android did not grant persistent read access to this folder",e); }
         return registry.addFolder(displayName==null||displayName.trim().isEmpty()?"Selected folder":displayName,treeUri);
     }
@@ -90,8 +89,9 @@ public final class MusicSourceManager {
     public CompletableFuture<Boolean> remove(MusicSourceRecord record) {
         return CompletableFuture.supplyAsync(()->{
             boolean removed=registry.remove(record.id);
+            String volume=MusicSourceRegistry.namespace(record.type,record.id);
             db.runInTransaction(()->{
-                db.trackDao().deleteSourceTracks(MusicSourceRegistry.volume(record.id));
+                db.trackDao().deleteSourceTracks(volume);
                 db.albumDao().deleteUnused();
                 db.artistDao().deleteUnused();
             });

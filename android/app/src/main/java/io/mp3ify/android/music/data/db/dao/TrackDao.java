@@ -13,7 +13,7 @@ import java.util.List;
  @Query("SELECT t.* FROM tracks t INNER JOIN playlist_tracks p ON p.trackId=t.id WHERE p.playlistId=:id ORDER BY p.position") LiveData<List<Track>> observeByPlaylist(String id);
  @Query("SELECT t.* FROM tracks t INNER JOIN favorites f ON f.trackId=t.id ORDER BY f.addedAt DESC") LiveData<List<Track>> observeFavorites();
  @Query("SELECT * FROM tracks WHERE title LIKE '%'||:q||'%' OR artist LIKE '%'||:q||'%' OR album LIKE '%'||:q||'%' ORDER BY title COLLATE NOCASE LIMIT :limit") LiveData<List<Track>> search(String q,int limit);
- @Query("DELETE FROM tracks WHERE mediaStoreVolume NOT LIKE 'saf:%' AND scanToken != :token") int deleteNotSeenInScan(String token);
+ @Query("DELETE FROM tracks WHERE mediaStoreVolume NOT LIKE 'source:%' AND scanToken != :token") int deleteNotSeenInScan(String token);
  @Query("DELETE FROM tracks WHERE mediaStoreVolume=:volume AND scanToken != :token") int deleteNotSeenForSource(String volume,String token);
  @Query("DELETE FROM tracks WHERE mediaStoreVolume=:volume") int deleteSourceTracks(String volume);
  @Query("SELECT * FROM tracks WHERE mediaStoreVolume=:volume AND mediaStoreId=:mediaId LIMIT 1") Track findByMediaStoreKey(String volume,long mediaId);

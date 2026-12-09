@@ -6,7 +6,6 @@ import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
 import io.mp3ify.android.music.data.db.MusicDatabase;
 import io.mp3ify.android.music.model.Track;
-import java.util.Collections;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;

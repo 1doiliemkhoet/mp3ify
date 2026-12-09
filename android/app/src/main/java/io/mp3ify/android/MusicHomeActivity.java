@@ -24,7 +24,9 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public final class MusicHomeActivity extends Activity implements LifecycleOwner {
- private final ExecutorService io=Executors.newFixedThreadPool(2);\n private final LifecycleRegistry lifecycle=new LifecycleRegistry(this);\n @Override public Lifecycle getLifecycle(){return lifecycle;}
+ private final ExecutorService io=Executors.newFixedThreadPool(2);
+ private final LifecycleRegistry lifecycle=new LifecycleRegistry(this);
+ @Override public Lifecycle getLifecycle(){return lifecycle;}
  private MusicLibraryRepository library; private MusicScanner scanner; private ArtworkCache artwork; private PlayerEngine player;
  private LinearLayout root,body; private TextView miniName,miniArtist; private ImageView miniCover;
  private boolean dark; private String page="Home",tab="Songs",playlistId="",query="";
@@ -46,7 +48,11 @@ public final class MusicHomeActivity extends Activity implements LifecycleOwner 
   shell();if(scanner.hasReadPermission())scanIfEmpty();else requestAudio();
   if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},52);
  }
- @Override protected void onStart(){super.onStart();lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START);}\n @Override protected void onResume(){super.onResume();lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME);}\n @Override protected void onPause(){lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE);super.onPause();}\n @Override protected void onStop(){lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_STOP);super.onStop();}\n private void shell(){root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(c("bg"));body=new LinearLayout(this);body.setOrientation(1);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+ @Override protected void onStart(){super.onStart();lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START);}
+ @Override protected void onResume(){super.onResume();lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME);}
+ @Override protected void onPause(){lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE);super.onPause();}
+ @Override protected void onStop(){lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_STOP);super.onStop();}
+ private void shell(){root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(c("bg"));body=new LinearLayout(this);body.setOrientation(1);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bar=new LinearLayout(this);bar.setPadding(dp(12),dp(8),dp(12),dp(8));bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackground(round("surface",16));
   miniCover=new ImageView(this);miniCover.setImageResource(android.R.drawable.ic_media_play);bar.addView(miniCover,new LinearLayout.LayoutParams(dp(42),dp(42)));
   LinearLayout meta=new LinearLayout(this);meta.setOrientation(1);meta.setPadding(dp(10),0,0,0);miniName=txt("Nothing playing",14,true,"text");miniArtist=txt("Choose music from your library",11,false,"muted");meta.addView(miniName);meta.addView(miniArtist);bar.addView(meta,new LinearLayout.LayoutParams(0,-2,1));
